@@ -418,7 +418,7 @@ func DeleteAction(app common.AppController, v *view.ResourceView) {
 }
 
 func ScaleAction(app common.AppController, v *view.ResourceView) {
-	id, err := v.GetSelectedID()
+	_, err := v.GetSelectedIDs()
 	if err != nil {
 		return
 	}
@@ -432,7 +432,7 @@ func ScaleAction(app common.AppController, v *view.ResourceView) {
 			currentReplicas = strings.TrimSpace(cells[4])
 		}
 	}
-	Scale(app, id, currentReplicas)
+	Scale(app, currentReplicas)
 }
 
 func RestartAction(app common.AppController, v *view.ResourceView) {
@@ -508,7 +508,7 @@ func Remove(id string, force bool, app common.AppController) error {
 	return app.GetDocker().RemoveService(id)
 }
 
-func Scale(app common.AppController, id string, currentReplicas string) {
+func Scale(app common.AppController, currentReplicas string) {
 	if parts := strings.Split(currentReplicas, "/"); len(parts) == 2 {
 		currentReplicas = parts[1]
 	}
@@ -520,19 +520,10 @@ func Scale(app common.AppController, id string, currentReplicas string) {
 			return
 		}
 
-		app.SetFlashPending(fmt.Sprintf("scaling %s to %d...", id, replicas))
-
-		app.RunInBackground(func() {
-			err := app.GetDocker().ScaleService(id, replicas)
-			app.GetTviewApp().QueueUpdateDraw(func() {
-				if err != nil {
-					app.SetFlashError(fmt.Sprintf("%v", err))
-				} else {
-					app.SetFlashSuccess(fmt.Sprintf("service scaled to %d", replicas))
-					app.RefreshCurrentView()
-				}
-			})
-		})
+		scaleAction := func(id string) error {
+			return app.GetDocker().ScaleService(id, replicas)
+		}
+		app.PerformAction(scaleAction, "scaling", styles.ColorStatusOrange)
 	})
 }
 
