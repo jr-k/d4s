@@ -54,7 +54,8 @@ type LoggerConfig struct {
 }
 
 type ShellPodConfig struct {
-	Image string `yaml:"image"`
+	Image       string `yaml:"image"`
+	PortMapping string `yaml:"portMapping"`
 }
 
 // GetAPIServerTimeout parses the apiServerTimeout string into a time.Duration.
@@ -139,7 +140,8 @@ func DefaultConfig() *Config {
 				ShowTime:          false,
 			},
 			ShellPod: ShellPodConfig{
-				Image: "ghcr.io/jr-k/nget:latest",
+				Image:       "ghcr.io/jr-k/nget:latest",
+				PortMapping: "33000-33100:33000-33100",
 			},
 		},
 	}

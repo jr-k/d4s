@@ -288,8 +288,13 @@ func Shell(app common.AppController, id string) {
 		fmt.Printf("Mounting volume %s in temporary alpine container (CTRL+D or 'exit' to return)...\n", id)
 
 		containerName := fmt.Sprintf("d4s-vol-shell-%d", time.Now().UnixNano())
-		shellImage := app.GetConfig().D4S.ShellPod.Image
-		cmd := common.DockerCommand(app, "run", "--pull", "always", "--rm", "--name", containerName, "-it", "-v", id+":/data", "-p", "33000-33100:33000-33100", "-w", "/data", shellImage, "sh", "-c", `sh; printf "\nReturning to d4s, please wait...\n"`)
+		shellPod := app.GetConfig().D4S.ShellPod
+		args := []string{"run", "--pull", "always", "--rm", "--name", containerName, "-it", "-v", id + ":/data"}
+		if portMapping := strings.TrimSpace(shellPod.PortMapping); portMapping != "" {
+			args = append(args, "-p", portMapping)
+		}
+		args = append(args, "-w", "/data", shellPod.Image, "sh", "-c", `sh; printf "\nReturning to d4s, please wait...\n"`)
+		cmd := common.DockerCommand(app, args...)
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
